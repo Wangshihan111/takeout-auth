@@ -10,10 +10,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * 全局异常处理
  *
- * 三种异常在这里被「翻译」成统一的 Result：
- *   1. BusinessException        —— 业务规则不满足（验证码错、密码错、账号禁用）
- *   2. 参数校验异常              —— @Valid 不通过（手机号格式不对、字段为空）
+ * 这些异常在这里被「翻译」成统一的 Result：
+ *   1. BusinessException        —— 业务规则不满足（密码错、账号禁用、验证码错），状态码随异常携带
+ *   2. 参数校验异常              —— @Valid 不通过（用户名/手机号为空、格式不对），code = 400
  *   3. DuplicateKeyException    —— 数据库唯一索引冲突（并发注册同一手机号）
+ *   4. Exception 兜底           —— 没预料到的系统错误，code = 500
  *
  * 注意第 3 条：这就是「数据库兜底」真正生效的地方。
  * 应用层查重没拦住，最终由唯一索引拦住，这里把异常转成一句人话。
@@ -22,36 +23,36 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /** 业务异常：直接把消息返回给前端 */
+    /** 业务异常：状态码和消息都从异常里取 */
     @ExceptionHandler(BusinessException.class)
     public Result<Void> handleBusiness(BusinessException e) {
-        log.warn("业务异常: {}", e.getMessage());
-        return Result.error(e.getMessage());
+        log.warn("业务异常: code={}, {}", e.getCode(), e.getMessage());
+        return Result.error(e.getCode(), e.getMessage());
     }
 
-    /** 参数校验失败：取出第一条校验消息，比如「手机号格式不正确」 */
+    /** 参数校验失败：code = 400，取出第一条校验消息，比如「请输入账号」 */
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
     public Result<Void> handleValid(Exception e) {
-        String msg = "参数校验失败";
+        String msg = ResultCode.PARAM_ERROR.getMsg();
         if (e instanceof MethodArgumentNotValidException ex && ex.getBindingResult().getFieldError() != null) {
             msg = ex.getBindingResult().getFieldError().getDefaultMessage();
         } else if (e instanceof BindException ex && ex.getFieldError() != null) {
             msg = ex.getFieldError().getDefaultMessage();
         }
-        return Result.error(msg);
+        return Result.error(ResultCode.PARAM_ERROR, msg);
     }
 
     /** 唯一索引冲突：并发注册同一手机号时，第二条 insert 会走到这里 */
     @ExceptionHandler(DuplicateKeyException.class)
     public Result<Void> handleDuplicate(DuplicateKeyException e) {
         log.warn("唯一约束冲突: {}", e.getMessage());
-        return Result.error("该手机号已注册，请直接登录");
+        return Result.error(ResultCode.BUSINESS_ERROR, "该手机号已注册，请直接登录");
     }
 
-    /** 兜底：任何没预料到的异常 */
+    /** 兜底：任何没预料到的异常，code = 500 */
     @ExceptionHandler(Exception.class)
     public Result<Void> handleOther(Exception e) {
         log.error("系统异常", e);
-        return Result.error("服务器开小差了：" + e.getMessage());
+        return Result.error(ResultCode.SYSTEM_ERROR, "服务器开小差了：" + e.getMessage());
     }
 }

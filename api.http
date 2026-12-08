@@ -8,6 +8,14 @@
 #    4. 再点第 2 条，观察「带令牌」和「不带令牌」的区别
 #
 #  没有 IDEA 也可以用 curl，每条请求下面都附了 curl 命令
+#
+#  状态码约定（见 common/ResultCode.java）：
+#    200    成功
+#    400    参数错误（空用户名、手机号格式不对……）
+#    4001   账号或密码错误
+#    401    未登录 / 登录已失效
+#    4000   其他业务异常
+#    500    服务器内部错误
 ####################################################################
 
 @host = http://localhost:8090
@@ -18,6 +26,7 @@
 
 
 ### 1. 管理端登录 —— 账号密码正确
+# 期望：code=200，msg=登录成功
 POST {{host}}/admin/login
 Content-Type: application/json
 
@@ -30,8 +39,19 @@ Content-Type: application/json
 # curl -X POST http://localhost:8090/admin/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"123456\"}"
 
 
-### 2. 管理端登录 —— 密码错误
-# 期望：code=0，msg=账号或密码错误
+### 2. 管理端登录 —— 用户名为空
+# 期望：code=400，msg=请输入账号（@NotBlank 校验拦截，进不了 service）
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": "123456"
+}
+
+
+### 3. 管理端登录 —— 密码错误
+# 期望：code=4001，msg=账号或密码错误
 POST {{host}}/admin/login
 Content-Type: application/json
 
@@ -41,9 +61,9 @@ Content-Type: application/json
 }
 
 
-### 3. 管理端登录 —— 账号不存在
-# 期望：code=0，msg 同样是「账号或密码错误」
-# ★ 对比第 2 条：两条错误信息一模一样，这就是防「账号枚举」
+### 4. 管理端登录 —— 账号不存在
+# 期望：code=4001，msg 同样是「账号或密码错误」
+# ★ 对比第 3 条：两条错误信息一模一样，这就是防「账号枚举」
 POST {{host}}/admin/login
 Content-Type: application/json
 
@@ -53,8 +73,8 @@ Content-Type: application/json
 }
 
 
-### 4. 管理端登录 —— 账号被停用
-# 期望：code=0，msg=该账号已被禁用，请联系管理员
+### 5. 管理端登录 —— 账号被停用
+# 期望：code=4000，msg=该账号已被禁用，请联系管理员
 # 说明：密码是对的，但 status=0，卡在第三道关卡
 POST {{host}}/admin/login
 Content-Type: application/json
@@ -65,27 +85,27 @@ Content-Type: application/json
 }
 
 
-### 5. 查当前登录人 —— 带令牌
-# 期望：code=1，返回 admin 的信息
+### 6. 查当前登录人 —— 带令牌
+# 期望：code=200，返回 admin 的信息
 GET {{host}}/admin/info
 token: {{adminToken}}
 
 
-### 6. 查当前登录人 —— 不带令牌
+### 7. 查当前登录人 —— 不带令牌
 # 期望：code=401，msg=登录已失效，请重新登录
 # ★ 注意：HTTP 状态码是 200，401 在响应体的 code 字段里
 GET {{host}}/admin/info
 
 
-### 7. 查当前登录人 —— 用用户端令牌冒充管理端
+### 8. 查当前登录人 —— 用用户端令牌冒充管理端
 # 期望：code=401
 # ★ 这就是双密钥隔离：签名用的是 user-secret，管理端用 admin-secret 验，必然失败
 GET {{host}}/admin/info
 token: {{userToken}}
 
 
-### 8. 新增管理端账号（管理端的「注册」）
-# 期望：code=1，账号创建成功
+### 9. 新增管理端账号（管理端的「注册」）
+# 期望：code=200，账号创建成功
 POST {{host}}/admin/employee
 Content-Type: application/json
 token: {{adminToken}}
@@ -99,8 +119,8 @@ token: {{adminToken}}
 }
 
 
-### 9. 再新增一次同名账号
-# 期望：code=0，msg=账号已存在，请更换
+### 10. 再新增一次同名账号
+# 期望：code=4000，msg=账号已存在，请更换
 # ★ 这次是应用层 countByUsername 拦住的
 POST {{host}}/admin/employee
 Content-Type: application/json
@@ -114,8 +134,8 @@ token: {{adminToken}}
 }
 
 
-### 10. 修改密码 —— 原密码错误
-# 期望：code=0，msg=原密码不正确
+### 11. 修改密码 —— 原密码错误
+# 期望：code=4000，msg=原密码不正确
 PUT {{host}}/admin/password
 Content-Type: application/json
 token: {{adminToken}}
@@ -126,18 +146,18 @@ token: {{adminToken}}
 }
 
 
-### 11. 用户端发验证码
-# 期望：code=1，演示环境直接把验证码 123456 返回
+### 12. 用户端发验证码
+# 期望：code=200，演示环境直接把验证码 123456 返回
 POST {{host}}/user/sendCode?phone=13800001111
 
 
-### 12. 用户端发验证码 —— 手机号格式错误
-# 期望：code=0，msg=手机号格式不正确
+### 13. 用户端发验证码 —— 手机号格式错误
+# 期望：code=400，msg=手机号格式不正确
 POST {{host}}/user/sendCode?phone=12345
 
 
-### 13. 用户端登录 —— 第一次（自动注册）
-# 期望：code=1，msg=欢迎新用户，已自动注册，isNewUser=true
+### 14. 用户端登录 —— 第一次（自动注册）
+# 期望：code=200，msg=欢迎新用户，已自动注册，isNewUser=true
 POST {{host}}/user/login
 Content-Type: application/json
 
@@ -147,9 +167,9 @@ Content-Type: application/json
 }
 
 
-### 14. 用户端登录 —— 第二次（同一个手机号）
-# 期望：code=1，msg=登录成功，isNewUser=false
-# ★ 对比第 13 条：同一个接口，第一次是注册，第二次是登录
+### 15. 用户端登录 —— 第二次（同一个手机号）
+# 期望：code=200，msg=登录成功，isNewUser=false
+# ★ 对比第 14 条：同一个接口，第一次是注册，第二次是登录
 POST {{host}}/user/login
 Content-Type: application/json
 
@@ -159,8 +179,8 @@ Content-Type: application/json
 }
 
 
-### 15. 用户端登录 —— 验证码错误
-# 期望：code=0，msg=验证码不正确
+### 16. 用户端登录 —— 验证码错误
+# 期望：code=4000，msg=验证码不正确
 POST {{host}}/user/login
 Content-Type: application/json
 
@@ -170,13 +190,13 @@ Content-Type: application/json
 }
 
 
-### 16. 查当前用户 —— 带用户令牌
-# 期望：code=1，返回手机号和昵称
+### 17. 查当前用户 —— 带用户令牌
+# 期望：code=200，返回手机号和昵称
 GET {{host}}/user/info
 token: {{userToken}}
 
 
-### 17. 查当前用户 —— 用管理端令牌冒充用户端
+### 18. 查当前用户 —— 用管理端令牌冒充用户端
 # 期望：code=401
 GET {{host}}/user/info
 token: {{adminToken}}

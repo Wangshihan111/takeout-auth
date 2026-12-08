@@ -2,7 +2,7 @@
 
 一个**能直接跑起来**的最小示例，只保留注册和登录的完整链路：登录校验 → 密码哈希 → 令牌签发 → 令牌校验 → 身份传递。
 
-去掉菜品、订单、购物车等业务代码，共 24 个 Java 文件，读完大约需要 2 小时。
+去掉菜品、订单、购物车等业务代码，共 25 个 Java 文件，读完大约需要 2 小时。
 
 ---
 
@@ -20,7 +20,8 @@
     │   ├── AuthApplication.java          启动类
     │   ├── common/
     │   │   ├── Result.java               统一响应格式 {code, msg, data}
-    │   │   ├── BusinessException.java    业务异常
+    │   │   ├── ResultCode.java            状态码枚举（200 / 400 / 4001 / 401 …）
+    │   │   ├── BusinessException.java    业务异常（携带状态码）
     │   │   ├── GlobalExceptionHandler.java  全局异常处理
     │   │   ├── JwtUtil.java              ★ 令牌签发与校验（双密钥）
     │   │   └── BaseContext.java          ★ ThreadLocal 身份上下文
@@ -96,7 +97,7 @@ curl -X POST http://localhost:8090/admin/login \
 
 ```json
 {
-  "code": 1,
+  "code": 200,
   "msg": "登录成功",
   "data": {
     "token": "eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6LaF57qn566h55CG5ZGYIiwiaWQiOjEsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoiYWRtaW4iLCJpYXQiOjE3OTU2MjI1OTYsImV4cCI6MTc5NjIyNzM5Nn0.YbrP0DvUMWtCqRiurA69Z3B9mTmHY9a6CUhISSxXVsM",
@@ -174,10 +175,10 @@ boolean ok = passwordEncoder.matches("123456", "$2a$10$sYWRqiyn...");
 
 ```java
 if (employee == null) {
-    throw new BusinessException("账号或密码错误");     // 账号不存在
+    throw new BusinessException(ResultCode.PASSWORD_ERROR);     // 账号不存在
 }
 if (!passwordEncoder.matches(dto.getPassword(), employee.getPassword())) {
-    throw new BusinessException("账号或密码错误");     // 密码错了
+    throw new BusinessException(ResultCode.PASSWORD_ERROR);     // 密码错了
 }
 ```
 
@@ -185,7 +186,7 @@ if (!passwordEncoder.matches(dto.getPassword(), employee.getPassword())) {
 
 如果分开写「账号不存在」和「密码错误」，攻击者拿一个字典批量试，就能靠报错差异筛出哪些账号是真实存在的（这叫**账号枚举**）。拿到有效账号列表之后，再针对性爆破密码，难度大大降低。
 
-用 `api.http` 的第 2 条和第 3 条对比一下，返回完全相同。
+用 `api.http` 的第 3 条和第 4 条对比一下，返回完全相同（code 都是 4001）。
 
 ### 4. JWT 的载荷是「编码」不是「加密」
 
