@@ -200,3 +200,20 @@ token: {{userToken}}
 # 期望：code=401
 GET {{host}}/user/info
 token: {{adminToken}}
+
+
+### 19. 按编号查账号 —— 存在的 id
+# 期望：code=200，data 为该账号信息（password 已置空）
+GET {{host}}/admin/employee/1
+token: {{adminToken}}
+
+
+### 20. 按编号查账号 —— 不存在的 id
+# 期望：code=200，data=null（查不到也不抛 500）
+GET {{host}}/admin/employee/999
+token: {{adminToken}}
+
+
+### 21. 按编号查账号 —— 不带令牌
+# 期望：code=401
+GET {{host}}/admin/employee/1
