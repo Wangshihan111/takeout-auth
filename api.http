@@ -203,17 +203,20 @@ token: {{adminToken}}
 
 
 ### 19. 按编号查账号 —— 存在的 id
-# 期望：code=200，data 为该账号信息（password 已置空）
-GET {{host}}/admin/employee/1
-token: {{adminToken}}
+# 期望：HTTP 200，body code=200，data 有 id/username/displayName
+GET {{host}}/api/admin/employees?id=2
 
 
 ### 20. 按编号查账号 —— 不存在的 id
-# 期望：code=200，data=null（查不到也不抛 500）
-GET {{host}}/admin/employee/999
-token: {{adminToken}}
+# 期望：HTTP 404，body code=404，data=null
+GET {{host}}/api/admin/employees?id=999
 
 
-### 21. 按编号查账号 —— 不带令牌
-# 期望：code=401
-GET {{host}}/admin/employee/1
+### 21. 按编号查账号 —— 非数字
+# 期望：HTTP 400，body code=400，提示编号不合法
+GET {{host}}/api/admin/employees?id=abc
+
+
+### 22. 按编号查账号 —— 编号缺失
+# 期望：HTTP 400，body code=400
+GET {{host}}/api/admin/employees
