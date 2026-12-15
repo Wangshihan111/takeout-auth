@@ -27,16 +27,17 @@
 
 ### 1. 管理端登录 —— 账号密码正确
 # 期望：code=200，msg=登录成功
+# 本地可登录账号：manager / 123456（登录后把 data.token 粘到上面的 @adminToken）
 POST {{host}}/admin/login
 Content-Type: application/json
 
 {
-  "username": "admin",
+  "username": "manager",
   "password": "123456"
 }
 
 # curl:
-# curl -X POST http://localhost:8090/admin/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"123456\"}"
+# curl -X POST http://localhost:8090/admin/login -H "Content-Type: application/json" -d "{\"username\":\"manager\",\"password\":\"123456\"}"
 
 
 ### 2. 管理端登录 —— 用户名为空
