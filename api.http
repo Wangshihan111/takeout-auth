@@ -220,3 +220,39 @@ GET {{host}}/api/admin/employees?id=abc
 ### 22. 按编号查账号 —— 编号缺失
 # 期望：HTTP 400，body code=400
 GET {{host}}/api/admin/employees
+
+
+### 23. 带条件列表 —— 都不传，查全部
+# 期望：code=200，data 为全部员工（按 id 排序）
+GET {{host}}/admin/employees
+token: {{adminToken}}
+
+
+### 24. 带条件列表 —— 只传 name，姓名模糊匹配
+# 期望：code=200，data 只含姓名带「店」的员工
+GET {{host}}/admin/employees?name=店
+token: {{adminToken}}
+
+
+### 25. 带条件列表 —— 只传 status，状态等值过滤
+# 期望：code=200，data 只含 status=0（停用）的员工
+GET {{host}}/admin/employees?status=0
+token: {{adminToken}}
+
+
+### 26. 带条件列表 —— name 和 status 都传，两个条件同时生效
+# 期望：code=200，data 同时满足姓名带「店」且 status=1
+GET {{host}}/admin/employees?name=店&status=1
+token: {{adminToken}}
+
+
+### 27. 异常路径 —— name 传空字符串
+# 期望：空串条件被忽略，等同不传，仍返回全部
+GET {{host}}/admin/employees?name=
+token: {{adminToken}}
+
+
+### 28. 异常路径 —— status 传非数字
+# 期望：参数类型不匹配，返回参数错误
+GET {{host}}/admin/employees?status=abc
+token: {{adminToken}}

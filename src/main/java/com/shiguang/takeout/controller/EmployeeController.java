@@ -4,10 +4,14 @@ import com.shiguang.takeout.common.Result;
 import com.shiguang.takeout.entity.Employee;
 import com.shiguang.takeout.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 管理端账号创建接口
@@ -42,5 +46,22 @@ public class EmployeeController {
     public Result<Void> save(@RequestBody Employee employee) {
         employeeService.save(employee);
         return Result.success("账号创建成功", null);
+    }
+
+    /**
+     * 带可选条件的列表
+     *
+     * 地址：GET /admin/employees?name=&status=
+     * 两个参数都可选：
+     *   都不传        → 查全部
+     *   只传 name     → 姓名模糊匹配
+     *   只传 status   → 状态等值过滤（1 启用 / 0 停用）
+     *   都传          → 两个条件同时生效
+     */
+    @GetMapping("/employees")
+    public Result<List<Employee>> list(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Integer status) {
+        return Result.success(employeeService.list(name, status));
     }
 }

@@ -6,6 +6,7 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * 全局异常处理
@@ -40,6 +41,13 @@ public class GlobalExceptionHandler {
             msg = ex.getFieldError().getDefaultMessage();
         }
         return Result.error(ResultCode.PARAM_ERROR, msg);
+    }
+
+    /** 路径/查询参数类型不匹配（比如 status 传了 abc 而要求 Integer）：code = 400 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        log.warn("参数类型不匹配: name={}, value={}", e.getName(), e.getValue());
+        return Result.error(ResultCode.PARAM_ERROR, "参数类型错误，数字参数请传入合法整数");
     }
 
     /** 唯一索引冲突：并发注册同一手机号时，第二条 insert 会走到这里 */
