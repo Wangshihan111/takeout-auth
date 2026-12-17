@@ -21,7 +21,7 @@
 @host = http://localhost:8090
 
 # 登录成功后把返回的 token 粘到这里（很长的一串，以 eyJ 开头）
-@adminToken = eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6Zeo5bqX5bqX6ZW_IiwiaWQiOjIsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoibWFuYWdlciIsImlhdCI6MTc5NzMwMTg0OCwiZXhwIjoxNzk3OTA2NjQ4fQ.exxAkdyHn7Chmssyort6lXSR0x5maW2RPc95A7Y2gmM
+@adminToken = eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6Zeo5bqX5bqX6ZW_IiwiaWQiOjIsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoibWFuYWdlciIsImlhdCI6MTc5NzQ3MTcyNywiZXhwIjoxNzk4MDc2NTI3fQ.oevOGe-fcQviSG-UgnS8xutwO0meiSINynDQUgpvkmA
 @userToken = 请替换成用户登录返回的token
 
 
