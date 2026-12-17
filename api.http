@@ -21,7 +21,7 @@
 @host = http://localhost:8090
 
 # 登录成功后把返回的 token 粘到这里（很长的一串，以 eyJ 开头）
-@adminToken = 请替换成登录返回的token
+@adminToken = eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6Zeo5bqX5bqX6ZW_IiwiaWQiOjIsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoibWFuYWdlciIsImlhdCI6MTc5NzMwMTg0OCwiZXhwIjoxNzk3OTA2NjQ4fQ.exxAkdyHn7Chmssyort6lXSR0x5maW2RPc95A7Y2gmM
 @userToken = 请替换成用户登录返回的token
 
 
@@ -257,3 +257,44 @@ token: {{adminToken}}
 # 期望：参数类型不匹配，返回参数错误
 GET {{host}}/admin/employees?status=abc
 token: {{adminToken}}
+
+
+### 29. 批量停用 —— 正常，一次停用两个账号
+# 期望：code=200，msg=已停用 2 个账号，data=2
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+[4, 5]
+
+
+### 30. 批量停用 —— 正常，停用后再查一次确认生效
+# 期望：code=200，能查到 id=4、5 且 status=0
+GET {{host}}/admin/employees?status=0
+token: {{adminToken}}
+
+
+### 31. 批量停用 —— 正常，只停用一个账号
+# 期望：code=200，msg=已停用 1 个账号，data=1
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+[4]
+
+
+### 32. 异常路径 —— 请求体是空数组
+# 期望：code=400，msg=请选择要停用的账号（没传 id 就拦在这里）
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+[]
+
+
+### 33. 异常路径 —— 不带令牌
+# 期望：code=401，msg=登录已失效，请重新登录
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+
+[4, 5]

@@ -2,6 +2,7 @@ package com.shiguang.takeout.common;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -48,6 +49,13 @@ public class GlobalExceptionHandler {
     public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         log.warn("参数类型不匹配: name={}, value={}", e.getName(), e.getValue());
         return Result.error(ResultCode.PARAM_ERROR, "参数类型错误，数字参数请传入合法整数");
+    }
+
+    /** 请求体缺失或不是合法 JSON（比如批量停用时没传数组）：code = 400 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public Result<Void> handleNotReadable(HttpMessageNotReadableException e) {
+        log.warn("请求体不可读: {}", e.getMessage());
+        return Result.error(ResultCode.PARAM_ERROR, "请求体格式错误，请传入 JSON 数组");
     }
 
     /** 唯一索引冲突：并发注册同一手机号时，第二条 insert 会走到这里 */

@@ -6,6 +6,7 @@ import com.shiguang.takeout.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,5 +64,19 @@ public class EmployeeController {
             @RequestParam(required = false) String name,
             @RequestParam(required = false) Integer status) {
         return Result.success(employeeService.list(name, status));
+    }
+
+    /**
+     * 批量停用账号
+     *
+     * 地址：PUT /admin/employees/disable
+     * 请求体是 id 数组，例如 [4, 5]
+     *
+     * 返回实际被停用的条数：数组里有不存在的 id 时，条数会少于传入个数。
+     */
+    @PutMapping("/employees/disable")
+    public Result<Integer> disableBatch(@RequestBody List<Long> ids) {
+        int count = employeeService.disableBatch(ids);
+        return Result.success("已停用 " + count + " 个账号", count);
     }
 }

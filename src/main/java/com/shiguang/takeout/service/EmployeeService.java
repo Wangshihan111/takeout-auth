@@ -83,6 +83,19 @@ public class EmployeeService {
     }
 
     /**
+     * 批量停用：把传入 id 列表对应的账号状态置为 0（停用）。
+     *
+     * 返回实际被停用的条数 —— 传了不存在的 id 时，返回数会小于传入数，
+     * 前端据此提示「部分账号不存在」。
+     */
+    public int disableBatch(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "请选择要停用的账号");
+        }
+        return employeeMapper.disableBatch(ids);
+    }
+
+    /**
      * 新增账号（管理端的「注册」）
      *
      * 三个关键动作：
